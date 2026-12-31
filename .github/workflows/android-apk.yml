@@ -1,0 +1,100 @@
+
+name: Build Study Tracker APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out new Study Tracker source
+        uses: actions/checkout@v4
+
+      - name: Download Android support files
+        run: |
+          git clone --depth 1 https://github.com/ironsoulgone-blip/Study-Tracker-.git support
+          cp support/package.json .
+          cp support/capacitor.config.json .
+          cp support/manifest.json .
+          cp support/sw.js .
+          cp support/firebase-config.js .
+          cp support/google-services.json .
+          cp support/icon-192.png .
+          cp support/icon-512.png .
+
+          mkdir -p assets www
+          cp support/icon-only.png assets/icon-only.png
+
+          cp index.html www/index.html
+          cp manifest.json sw.js firebase-config.js icon-192.png icon-512.png www/
+
+          test -s index.html
+          cmp -s index.html www/index.html
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Restore Android debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.config/.android/debug.keystore
+          key: study-tracker-android-debug-keystore-v1
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-36 build-tools;36.0.0
+
+      - name: Install dependencies and generate Android project
+        run: |
+          npm install
+          npx cap add android
+
+          sed -i 's/versionCode 1/versionCode 81/; s/versionName "1.0"/versionName "1.0.81"/' android/app/build.gradle
+
+          cp google-services.json android/app/google-services.json
+
+          sed -i '/ext {/a\    rgcfaIncludeGoogle = true' android/variables.gradle
+          sed -i "/dependencies {/a\        classpath 'com.google.gms:google-services:4.4.2'" android/build.gradle
+          echo "apply plugin: 'com.google.gms.google-services'" >> android/app/build.gradle
+
+          npx capacitor-assets generate --android
+
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+
+          npx cap sync android
+
+      - name: Verify new HTML source
+        run: |
+          grep -Fq 'Build #61' index.html
+          grep -Fq 'Import memo attachments on this device' index.html
+          cmp -s index.html www/index.html
+          sha256sum index.html www/index.html
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug signingReport
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Study-Tracker-Build-81-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
