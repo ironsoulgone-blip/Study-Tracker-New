@@ -1,49 +1,96 @@
+
 name: Build Study Tracker APK
 
 on:
-  workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Check out project
+      - name: Check out Study Tracker
         uses: actions/checkout@v4
+
+      - name: Prepare web app
+        run: |
+          mkdir -p assets www
+          test -s index.html
+          test -s package.json
+          test -s capacitor.config.json
+          test -s manifest.json
+          test -s sw.js
+          test -s firebase-config.js
+          test -s google-services.json
+          test -s icon-192.png
+          test -s icon-512.png
+          test -s icon-only.png
+
+          cp index.html www/index.html
+          cp manifest.json sw.js firebase-config.js icon-192.png icon-512.png www/
+          cp icon-only.png assets/icon-only.png
+          cmp -s index.html www/index.html
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
 
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "21"
+
+      - name: Restore Android debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.config/.android/debug.keystore
+          key: study-tracker-android-debug-keystore-v1
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-36 build-tools;36.0.0
 
-      - name: Install JavaScript dependencies
-        run: npm install
+      - name: Generate Android project
+        run: |
+          npm install
+          npx cap add android
 
-      - name: Add Android platform
-        run: npx cap add android
+          sed -i 's/versionCode 1/versionCode 81/; s/versionName "1.0"/versionName "1.0.81"/' android/app/build.gradle
 
-      - name: Sync Capacitor plugins and web app
-        run: npx cap sync android
+          cp google-services.json android/app/google-services.json
 
-      - name: Build debug APK
+          sed -i '/ext {/a\    rgcfaIncludeGoogle = true' android/variables.gradle
+          sed -i "/dependencies {/a\        classpath 'com.google.gms:google-services:4.4.2'" android/build.gradle
+          echo "apply plugin: 'com.google.gms.google-services'" >> android/app/build.gradle
+
+          npx capacitor-assets generate --android
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          npx cap sync android
+
+      - name: Verify HTML source
+        run: |
+          grep -Fq 'Build #61' index.html
+          grep -Fq 'Import memo attachments on this device' index.html
+          cmp -s index.html www/index.html
+          sha256sum index.html www/index.html
+
+      - name: Build APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug signingReport
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Study-Tracker-debug-APK
+          name: Study-Tracker-Build-81-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
