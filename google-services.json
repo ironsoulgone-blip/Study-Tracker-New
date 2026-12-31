@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "537845510739",
+    "project_id": "study-tracker-91753",
+    "storage_bucket": "study-tracker-91753.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:537845510739:android:80f5115041b6ecd1bdcca6",
+        "android_client_info": {
+          "package_name": "com.studytracker.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "537845510739-ocdl1cham1lbi6pjkvkhp01h2pc6fh7s.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.studytracker.app",
+            "certificate_hash": "324da47fe067c3a7199ff55e73ed232616296dc2"
+          }
+        },
+        {
+          "client_id": "537845510739-u3vifroek1ge19sddg18cm7hv06bjnd6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.studytracker.app",
+            "certificate_hash": "3ee73d5399e48e3015eb974a6a0d254f2193f714"
+          }
+        },
+        {
+          "client_id": "537845510739-kc0oklgucafj2257og0i35so535brucg.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCiT5AR-NiranywcHgH-z5AN6orM4O4e2Q"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "537845510739-kc0oklgucafj2257og0i35so535brucg.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
